@@ -32,6 +32,7 @@
       }
     }
     loaded = true;
+    document.addEventListener('visibilitychange', handleVisibilityChange);
   });
 
   // Automatically save settings whenever they change
@@ -49,6 +50,33 @@
 
   // 音訊上下文
   let audioCtx;
+  let wakeLock = null;
+  let isWakeLockDesired = false;
+
+  async function requestWakeLock() {
+    if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        isWakeLockDesired = true;
+      } catch (err) {
+        console.error(`${err.name}, ${err.message}`);
+      }
+    }
+  }
+
+  function releaseWakeLock() {
+    isWakeLockDesired = false;
+    if (wakeLock !== null) {
+      wakeLock.release();
+      wakeLock = null;
+    }
+  }
+
+  async function handleVisibilityChange() {
+    if (isWakeLockDesired && document.visibilityState === 'visible') {
+      await requestWakeLock();
+    }
+  }
 
   // 合成音效函數
   function beep(freq = 440, duration = 0.1, repeats = 1) {
@@ -119,6 +147,7 @@
 
   function startTimer() {
     if (audioCtx?.state === 'suspended') audioCtx.resume();
+    requestWakeLock();
     currentRound = 1;
     if (initialDelay > 0) {
       status = 'PREPARING';
@@ -175,6 +204,7 @@
 
     if (status === 'FINISHED') {
       beep(1000, 0.2, 3); // 訓練完全結束時的特殊提示聲
+      releaseWakeLock();
     } else {
       beep(660, 0.15, 1); // 階段切換開始時嗶一聲
     }
@@ -182,6 +212,7 @@
 
   function resetTimer() {
     clearInterval(timerInterval);
+    releaseWakeLock();
     status = 'IDLE';
     currentRound = 1;
     timeLeft = 0;
@@ -189,6 +220,10 @@
 
   onDestroy(() => {
     clearInterval(timerInterval);
+    releaseWakeLock();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
   });
 
   function saveCurrentProfile() {
