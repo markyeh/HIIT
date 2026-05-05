@@ -250,7 +250,13 @@
 </script>
 
 <section class="card-wrapper">
-  <h3>{i18n[lang].title}</h3>
+  <h3 class:active-title={status !== 'IDLE' && status !== 'FINISHED'}>
+    {#if status === 'IDLE' || status === 'FINISHED'}
+      {i18n[lang].title}
+    {:else}
+      {i18n[lang].round} {currentRound} / {rounds}
+    {/if}
+  </h3>
 
   {#if status === 'IDLE' || status === 'FINISHED'}
     <div class="settings-grid">
@@ -319,10 +325,6 @@
     </div>
   {:else}
     <div class="active-timer">
-      <div class="round-indicator">
-        {i18n[lang].round} {currentRound} / {rounds}
-      </div>
-      
       <div class="status-text" style="color: {statusColor}">
         {status === 'PREPARING' ? i18n[lang].preparing : 
          status === 'WORK' ? i18n[lang].working : i18n[lang].resting}
@@ -355,6 +357,11 @@
     text-transform: uppercase; 
     text-align: center;
     margin-bottom: 1.5rem;
+  }
+
+  h3.active-title {
+    font-size: 3rem;
+    letter-spacing: 0.1em;
   }
 
   .settings-grid {
