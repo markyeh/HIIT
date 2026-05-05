@@ -16,6 +16,9 @@
   let loaded = false;
   let feedbackMessage = ''; // 儲存回饋訊息
   let feedbackType = 'success'; // 'success' 或 'error'
+  let volume = 50; // 預設音量 50
+  let isMuted = false;
+  let prevVolume = 50; // 用於恢復音量
 
   // Load settings from localStorage on initialization
   onMount(() => {
@@ -28,6 +31,8 @@
         rest = settings.rest ?? 10;
         rounds = settings.rounds ?? 5;
         initialDelay = settings.initialDelay ?? 5;
+        volume = settings.volume ?? 50;
+        isMuted = settings.isMuted ?? false;
       } catch (e) {
         console.error("Failed to parse saved HIIT settings", e);
       }
@@ -39,7 +44,7 @@
   // Automatically save settings whenever they change
   // 這裡只儲存上次使用的單一設定，不影響 profiles 列表
   $: if (loaded && typeof localStorage !== 'undefined') {
-    localStorage.setItem('hiit_settings', JSON.stringify({ work, rest, rounds, initialDelay }));
+    localStorage.setItem('hiit_settings', JSON.stringify({ work, rest, rounds, initialDelay, volume, isMuted }));
   }
 
   // 執行狀態
@@ -81,7 +86,8 @@
 
   // 合成音效函數
   function beep(freq = 440, duration = 0.1, repeats = 1) {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || isMuted || volume === 0) return;
+    
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
@@ -89,6 +95,9 @@
     if (audioCtx.state === 'suspended') {
       audioCtx.resume();
     }
+
+    const maxGain = 1.0; // 加大最大增益，讓音量更有力
+    const currentGain = (volume / 100) * maxGain;
 
     const now = audioCtx.currentTime;
     for (let i = 0; i < repeats; i++) {
@@ -98,8 +107,8 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.2);
       
-      gain.gain.setValueAtTime(0.1, now + i * 0.2);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.2 + duration);
+      gain.gain.setValueAtTime(currentGain, now + i * 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.2 + duration);
       
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -127,6 +136,7 @@
       saveProfile: "儲存為設定檔",
       updateProfile: "更新現有設定檔",
       profileNamePlaceholder: "設定檔名稱",
+      volume: "音量",
     },
     en: {
       title: "HIIT TIMER",
@@ -145,6 +155,7 @@
       saveProfile: "Save as Profile",
       updateProfile: "Update Profile",
       profileNamePlaceholder: "Profile Name",
+      volume: "Volume",
     }
   };
 
@@ -246,6 +257,23 @@
   // 檢查輸入名稱是否已存在於 profiles 中
   $: isExistingProfile = profiles.some(p => p.name === newProfileName.trim()) && newProfileName.trim() !== '';
 
+  // 靜音切換邏輯
+  function toggleMute() {
+    if (isMuted || volume === 0) {
+      isMuted = false;
+      volume = prevVolume > 0 ? prevVolume : 50;
+    } else {
+      prevVolume = volume;
+      isMuted = true;
+      volume = 0;
+    }
+  }
+
+  // 當拖動滑桿大於 0 時自動解除靜音標記
+  $: if (volume > 0 && isMuted) {
+    isMuted = false;
+  }
+
 
   $: statusColor = {
     'PREPARING': 'var(--text-color)',
@@ -345,6 +373,22 @@
       </button>
     </div>
   {/if}
+
+  <div class="volume-control-bottom">
+    <div class="label-row">
+      <label>{i18n[lang].volume}</label>
+      <button class="mute-toggle" on:click={toggleMute} title="Mute/Unmute">
+        {#if isMuted || volume === 0}
+          <!-- Mute Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        {:else}
+          <!-- Volume Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        {/if}
+      </button>
+    </div>
+    <input type="range" bind:value={volume} min="0" max="100" step="1">
+  </div>
 </section>
 
 <style>
@@ -512,6 +556,33 @@
   .save-profile-btn {
     padding: 0.75rem 1rem;
     font-size: 0.8rem;
+  }
+
+  .mute-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text-color);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    opacity: 0.8;
+  }
+  .mute-toggle:hover { opacity: 1; }
+
+  .volume-control-bottom {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .volume-control-bottom label {
+    font-size: 0.75rem;
+    color: var(--text-color);
+    opacity: 0.6;
   }
 
   @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
