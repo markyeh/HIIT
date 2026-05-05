@@ -274,6 +274,8 @@
     isMuted = false;
   }
 
+  $: progressPercent = totalPhaseDuration > 0 ? (timeLeft / totalPhaseDuration) * 100 : 0;
+
 
   $: statusColor = {
     'PREPARING': 'var(--text-color)',
@@ -364,6 +366,10 @@
          status === 'WORK' ? i18n[lang].working : i18n[lang].resting}
       </div>
 
+      <div class="progress-container">
+        <div class="progress-bar" style="width: {progressPercent}%; background-color: {statusColor}"></div>
+      </div>
+
       <div class="timer-display" style="color: {statusColor}">
         {timeLeft}
       </div>
@@ -376,7 +382,7 @@
 
   <div class="volume-control-bottom">
     <div class="label-row">
-      <label>{i18n[lang].volume}</label>
+      <label>{i18n[lang].volume} {isMuted || volume === 0 ? '0%' : `${volume}%`}</label>
       <button class="mute-toggle" on:click={toggleMute} title="Mute/Unmute">
         {#if isMuted || volume === 0}
           <!-- Mute Icon -->
@@ -499,9 +505,20 @@
 
   .active-timer { text-align: center; }
   
-  .round-indicator { font-size: 0.9rem; opacity: 0.6; margin-bottom: 0.5rem; }
-  
   .status-text { font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem; letter-spacing: 0.1em; }
+
+  .progress-container {
+    width: 100%;
+    height: 4px;
+    background: var(--border-color);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    transition: width 1s linear;
+  }
 
   .timer-display { 
     font-size: 5rem; 
