@@ -12,6 +12,7 @@
   let rest = 10;
   let rounds = 5;
   let initialDelay = 5;
+  let currentProfileName = ''; // 用來同步 HIITTimer 內的輸入框
 
   // 儲存的設定檔列表
   let profiles = [];
@@ -40,14 +41,21 @@
     if (!name || name.trim() === '') {
       return { success: false, error: lang === 'zh' ? '請輸入名稱' : 'Name required' };
     }
-    if (profiles.some(p => p.name === name)) {
-      return { success: false, error: lang === 'zh' ? '名稱已存在' : 'Already exists' };
+
+    const index = profiles.findIndex(p => p.name === name.trim());
+    if (index !== -1) {
+      // 更新現有設定檔
+      profiles[index] = { name: name.trim(), ...settings };
+      profiles = [...profiles]; // 觸發 Svelte 反應式更新
+      return { success: true, message: lang === 'zh' ? '已更新' : 'Updated' };
+    } else {
+      // 新增設定檔
+      if (profiles.length >= MAX_PROFILES) {
+        return { success: false, error: lang === 'zh' ? '已達上限' : 'Limit reached' };
+      }
+      profiles = [...profiles, { name: name.trim(), ...settings }];
+      return { success: true, message: lang === 'zh' ? '已儲存' : 'Saved' };
     }
-    if (profiles.length >= MAX_PROFILES) {
-      return { success: false, error: lang === 'zh' ? '已達上限' : 'Limit reached' };
-    }
-    profiles = [...profiles, { name, ...settings }];
-    return { success: true, message: lang === 'zh' ? '已儲存' : 'Saved' };
   }
 
   // 載入設定檔
@@ -56,6 +64,7 @@
     rest = profileSettings.rest;
     rounds = profileSettings.rounds;
     initialDelay = profileSettings.initialDelay;
+    currentProfileName = profileSettings.name; // 載入時自動填入名稱
   }
 
   // 刪除設定檔
@@ -70,7 +79,17 @@
   <Header {appName} bind:lang bind:theme {profiles} {loadProfile} {deleteProfile} />
 
   <main class="dashboard-grid">
-    <HIITTimer {lang} {theme} bind:work bind:rest bind:rounds bind:initialDelay {addProfile} />
+    <HIITTimer 
+      {lang} 
+      {theme} 
+      bind:work 
+      bind:rest 
+      bind:rounds 
+      bind:initialDelay 
+      {addProfile} 
+      {profiles}
+      bind:newProfileName={currentProfileName}
+    />
   </main>
 </div>
 

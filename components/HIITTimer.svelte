@@ -4,15 +4,16 @@
   export let lang = 'en';
   export let theme = 'dark';
   export let addProfile = (name, settings) => {}; // 接收 App.svelte 傳來的儲存 profile 函數
+  export let profiles = []; // 接收現有的 profiles 列表以供比對
 
   // 設定參數
   export let work = 30; // 改為 export let
   export let rest = 10; // 改為 export let
   export let rounds = 5; // 改為 export let
   export let initialDelay = 5; // 改為 export let
+  export let newProfileName = ''; // 改為 export let，以便從外部同步選中的名稱
 
   let loaded = false;
-  let newProfileName = ''; // 用於儲存新設定檔的名稱
   let feedbackMessage = ''; // 儲存回饋訊息
   let feedbackType = 'success'; // 'success' 或 'error'
 
@@ -124,7 +125,8 @@
       round: "回合",
       sec: "秒",
       saveProfile: "儲存為設定檔",
-      profileNamePlaceholder: "設定檔名稱"
+      updateProfile: "更新現有設定檔",
+      profileNamePlaceholder: "設定檔名稱",
     },
     en: {
       title: "HIIT TIMER",
@@ -141,7 +143,8 @@
       round: "Round",
       sec: "s",
       saveProfile: "Save as Profile",
-      profileNamePlaceholder: "Profile Name"
+      updateProfile: "Update Profile",
+      profileNamePlaceholder: "Profile Name",
     }
   };
 
@@ -240,6 +243,9 @@
     setTimeout(() => { feedbackMessage = ''; }, 3000);
   }
 
+  // 檢查輸入名稱是否已存在於 profiles 中
+  $: isExistingProfile = profiles.some(p => p.name === newProfileName.trim()) && newProfileName.trim() !== '';
+
 
   $: statusColor = {
     'PREPARING': 'var(--text-color)',
@@ -320,7 +326,7 @@
         class="profile-name-input"
       >
       <button class="save-profile-btn" on:click={saveCurrentProfile}>
-        {i18n[lang].saveProfile}
+        {isExistingProfile ? i18n[lang].updateProfile : i18n[lang].saveProfile}
       </button>
     </div>
   {:else}
