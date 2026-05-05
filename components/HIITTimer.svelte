@@ -172,7 +172,11 @@
       timeLeft = work;
       totalPhaseDuration = work;
     }
-    beep(660, 0.15, 1); // 開始時嗶一聲
+    if (status === 'WORK') {
+      beep(800, 0.15, 3); // 進入訓練：拳擊連響鈴聲
+    } else {
+      beep(660, 0.15, 1); // 進入準備期：普通嗶聲
+    }
     runTick();
   }
 
@@ -217,10 +221,14 @@
     }
 
     if (status === 'FINISHED') {
-      beep(1000, 0.2, 3); // 訓練完全結束時的特殊提示聲
+      beep(800, 0.15, 3); // 訓練完成：拳擊連響鈴聲
       releaseWakeLock();
+    } else if (status === 'WORK') {
+      beep(800, 0.15, 3); // 進入訓練：拳擊連響鈴聲
+    } else if (status === 'REST') {
+      beep(600, 0.7, 1);  // 進入休息：單次長鈴聲 (代表該回合訓練結束)
     } else {
-      beep(660, 0.15, 1); // 階段切換開始時嗶一聲
+      beep(660, 0.15, 1);
     }
   }
 
